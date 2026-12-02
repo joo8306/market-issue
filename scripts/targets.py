@@ -32,6 +32,16 @@ FOREIGN = ["Goldman", "골드만", "Morgan Stanley", "모건스탠리", "JPMorga
            "Citi", "씨티", "UBS", "Nomura", "노무라", "Macquarie", "맥쿼리", "CLSA", "HSBC",
            "BofA", "뱅크오브아메리카", "메릴린치", "Jefferies", "제프리스", "Bernstein", "번스타인"]
 
+# 외국계 한글 표기 → 기존 기록의 영문 표기 (같은 증권사가 둘로 나뉘지 않게)
+ALIASES = {"골드만삭스": "Goldman Sachs", "골드만": "Goldman Sachs", "모건스탠리": "Morgan Stanley",
+           "JP모건": "JPMorgan", "제이피모건": "JPMorgan", "씨티": "Citi", "씨티그룹": "Citi",
+           "노무라": "Nomura", "맥쿼리": "Macquarie", "뱅크오브아메리카": "BofA", "제프리스": "Jefferies",
+           "번스타인": "Bernstein"}
+
+
+def canonical_broker(name):
+    return ALIASES.get(name.strip(), name.strip())
+
 
 # ===== 값 해석 =====
 def normalize_period(text):
@@ -132,7 +142,7 @@ def parse_markdown(md, today=None):
         if not header:
             continue
         rec = dict(zip(header, cells + [""] * (len(header) - len(cells))))
-        broker = rec.get("증권사", "").replace("★", "").replace("*", "").strip()
+        broker = canonical_broker(rec.get("증권사", "").replace("★", "").replace("*", ""))
         if not broker:
             continue
         content = next((v for k, v in rec.items() if "목표" in k or "밴드" in k), "")
