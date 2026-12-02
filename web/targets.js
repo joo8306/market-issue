@@ -26,7 +26,7 @@
     ${r.basis ? `<span class="muted">${esc(r.basis)}</span><br>` : ''}
     <span class="muted">${esc(r.date)}${r.date_kind === '보도일' ? ' (보도일)' : ''}</span>${r.reason ? `<br>${esc(r.reason)}` : ''}`;
 
-  // 요약 카드: 비교 탭과 같은 기준(2027년·12개월·분기별·단기 하단)으로 중간값
+  // 요약 카드: 비교 탭과 같은 기준(2027년·12개월·분기별·단기 레벨)으로 중간값
   function rangesOf(rows) {
     const out = [];
     columnsOf(rows).filter((c) => c.key !== 'lt').forEach((c) => {
@@ -96,7 +96,7 @@
   const hLabel = (h) => (/^(\d{4})-H([12])$/.test(h || '') ? `${h.slice(2, 4)}년 ${h.endsWith('2') ? '하반기' : '상반기'}` : '');
   function colOf(r) {
     switch (r.period) {
-      case '단기': return { key: 'short', label: '단기 하단', order: 5 };
+      case '단기': return { key: 'short', label: '단기 레벨', order: 5 };
       case '월간': return { key: `m:${r.horizon}`, label: `월간 ${r.horizon || ''}`, order: 4 };
       case '3개월': return { key: '3m', label: '3개월', order: 2 };
       case '분기': return { key: `q:${r.horizon}`, label: qLabel(r.horizon), order: 3 };

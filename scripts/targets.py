@@ -276,7 +276,7 @@ def horizon_tag(rec):
     return str(year)
 
 
-THIS_YEAR = ("분기", "월간", "6개월", "연말")
+THIS_YEAR = ("분기", "6개월", "연말")   # 월간은 같은 달 전망끼리만 비교 (처음 나오면 '신규')
 
 
 def window_of(rec):
@@ -323,6 +323,10 @@ def change_of(rec, prev=None, cross=False):
     if prev is None:
         return "신규"
     a, b = (upper(rec), upper(prev)) if cross else (rec["level"], prev["level"])
+    if a == b and not cross:  # 목표는 같고 밴드만 바뀐 경우 (예: 목표 8,500 유지 · 하단 6,000→5,000)
+        for k in ("low", "high"):
+            if rec.get(k) is not None and prev.get(k) is not None and rec[k] != prev[k]:
+                return "상향" if rec[k] > prev[k] else "하향"
     return "상향" if a > b else "하향" if a < b else "유지"
 
 
