@@ -26,14 +26,37 @@
     ${r.basis ? `<span class="muted">${esc(r.basis)}</span><br>` : ''}
     <span class="muted">${esc(r.date)}${r.date_kind === '보도일' ? ' (보도일)' : ''}</span>${r.reason ? `<br>${esc(r.reason)}` : ''}`;
 
-  // 요약 카드: 비교 탭과 같은 기준(2027년·12개월·분기별·단기 레벨)으로 중간값
+  // 2027년 전망: 연말·연간 '목표'(한 점)와 연간 '밴드'(범위)는 뜻이 달라 탭을 나눔
+  // 둘 다 낸 증권사(예: 현대차 9,000 · 밴드 6,000~10,500)는 양쪽 탭에 모두 나옴
+  function viewRows(r) {
+    if (r.period === '연말' && String(r.horizon) === '2027') return [{ ...r, view: 'ny_t' }];
+    if (r.period !== '내년') return [r];
+    const out = [];
+    if (r.target != null) {
+      // 목표 탭: 목표가 그대로면 밴드만 바뀌어도 '유지'
+      const change = r.prev && r.prev.level === r.target ? '유지' : r.change;
+      out.push({ ...r, view: 'ny_t', level: r.target, low: null, high: null, change });
+    }
+    if (r.low != null && r.high != null && r.low !== r.high) {
+      out.push({ ...r, view: 'ny_b', target: null, level: (r.low + r.high) / 2 });
+    }
+    return out.length ? out : [r];
+  }
+  const median = (v) => { const s2 = v.slice().sort((a, b) => a - b); const m = Math.floor(s2.length / 2); return s2.length % 2 ? s2[m] : (s2[m - 1] + s2[m]) / 2; };
+
+  // 요약 카드: 비교 탭과 같은 기준으로 중간값 (2027 밴드는 '하단 중간값 ~ 상단 중간값')
   function rangesOf(rows) {
     const out = [];
     columnsOf(rows).filter((c) => c.key !== 'lt').forEach((c) => {
-      const v = rows.filter((r) => colOf(r).key === c.key).map((r) => r.level).sort((a, b) => a - b);
+      const rs = rows.filter((r) => colOf(r).key === c.key);
+      const v = rs.map((r) => r.level).sort((a, b) => a - b);
       if (!v.length) return;
-      const mid = Math.floor(v.length / 2);
-      out.push({ period: c.label, count: v.length, min: v[0], max: v[v.length - 1], median: v.length % 2 ? v[mid] : (v[mid - 1] + v[mid]) / 2 });
+      const item = { period: c.label, count: v.length, min: v[0], max: v[v.length - 1], median: median(v) };
+      if (c.key === 'ny_b') {
+        item.lowMed = median(rs.map((r) => r.low));
+        item.highMed = median(rs.map((r) => r.high));
+      }
+      out.push(item);
     });
     return out;
   }
@@ -41,6 +64,14 @@
     if (!ranges.length) return '';
     return `<div class="cards">${ranges.map((r) => {
       const gap = kospiLast ? (r.median / kospiLast - 1) * 100 : null;
+      if (r.lowMed != null) {
+        return `<div class="card">
+        <div class="card-label">${esc(r.period)} <span class="muted">${r.count}곳</span></div>
+        <div class="card-value">${fmt(r.lowMed, 0)} ~ ${fmt(r.highMed, 0)}</div>
+        <div class="card-sub">하단 중간값 ~ 상단 중간값</div>
+        ${kospiLast ? `<div class="card-sub">현재 대비 ${((r.lowMed / kospiLast - 1) * 100).toFixed(1)}% ~ +${((r.highMed / kospiLast - 1) * 100).toFixed(1)}%</div>` : ''}
+      </div>`;
+      }
       return `<div class="card">
         <div class="card-label">${esc(r.period)} <span class="muted">${r.count}곳</span></div>
         <div class="card-value">${fmt(r.median, 0)}</div>
@@ -95,6 +126,8 @@
   const qLabel = (h) => (/^(\d{4})-([1-4])Q$/.test(h || '') ? `${h.slice(2, 4)}년 ${h.slice(5, 6)}분기` : '분기');
   const hLabel = (h) => (/^(\d{4})-H([12])$/.test(h || '') ? `${h.slice(2, 4)}년 ${h.endsWith('2') ? '하반기' : '상반기'}` : '');
   function colOf(r) {
+    if (r.view === 'ny_t') return { key: 'ny_t', label: '2027 목표', order: 0 };
+    if (r.view === 'ny_b') return { key: 'ny_b', label: '2027 밴드', order: 0.5 };
     switch (r.period) {
       case '단기': return { key: 'short', label: '단기 레벨', order: 5 };
       case '월간': return { key: `m:${r.horizon}`, label: `월간 ${r.horizon || ''}`, order: 4 };
@@ -161,7 +194,7 @@
       else b[k] = k === 'q' ? pickQuarter(b[k], r) : (b[k].date < r.date ? r : b[k]);
       brokers.set(r.broker, b);
     });
-    const sortVal = (b) => (b.ny ? b.ny.level : b['12m'] ? b['12m'].level : -1);
+    const sortVal = (b) => (b.ny_t ? b.ny_t.level : b.ny_b ? b.ny_b.level : b['12m'] ? b['12m'].level : -1);
     const order = [...brokers.entries()].sort((x, y) => sortVal(y[1]) - sortVal(x[1]) || x[0].localeCompare(y[0]));
     return `<h3 class="mx-title">${esc(title.replace(/[¹²]/, ''))}<sup>${title.includes('¹') ? '¹' : '²'}</sup></h3>
       <div class="tbl-wrap"><table class="tbl matrix"><thead><tr><th>증권사</th>${cols.map((c) => `<th>${esc(c.label)}</th>`).join('')}</tr></thead><tbody>
@@ -239,7 +272,7 @@
       <span>코스피 ${data.kospi_now ? `${fmt(data.kospi_now.close)} (${data.kospi_now.status === 'OPEN' ? '장중' : esc(data.kospi_now.date || '')})` : last ? `${fmt(last[1])} (${esc(last[0])})` : '-'}</span>
       ${data.status && !data.status.ok ? '<span class="dot-sep">·</span><span class="stale">코스피 시세 수집 실패</span>' : ''}`;
 
-    const snap = data.snapshot || [];
+    const snap = (data.snapshot || []).flatMap(viewRows);
     if (!snap.length) {
       $('main').innerHTML = `
         <section class="panel"><h2>코스피 추이</h2><div id="chart-hist"></div></section>
@@ -259,12 +292,12 @@
     const oldCount = snap.filter((r) => r.stale).length;
     const fresh = snap.filter((r) => !r.stale);
     const cols = columnsOf(fresh);
-    if (!cols.some((c) => c.key === state.tab)) state.tab = (cols.find((c) => c.key === 'ny') || cols[0])?.key;
+    if (!cols.some((c) => c.key === state.tab)) state.tab = (cols.find((c) => c.key === 'ny_t') || cols[0])?.key;
     const byCol = (k) => shown.filter((r) => colOf(r).key === k);
     const meta = data.meta || {};
     $('main').innerHTML = `
       ${meta['기준일'] ? `<div class="notice"><strong>기준일 ${esc(meta['기준일'])}</strong>${esc(meta['수집방법'] || '')}</div>` : ''}
-      <div class="tile-note muted">기간별 중간값 · 오래된 전망 제외<sup>⁵</sup> · 국내 '내년'과 외국계 '12개월'은 기준이 다릅니다<sup>¹²³</sup></div>
+      <div class="tile-note muted">기간별 중간값 · 오래된 전망 제외<sup>⁵</sup> · 국내 '내년'과 외국계 '12개월'은 기준이 다릅니다<sup>¹²³</sup> · 2027년은 '목표'(연말·연간 목표, 한 점)와 '밴드'(연간 범위)로 나눠 봅니다</div>
       ${tiles(rangesOf(fresh), kospiNow())}
       <section class="panel" id="compare">
         <h2>기간별 증권사 비교 <span class="muted">탭을 고르면 분포 차트와 표가 함께 바뀜 · 점 = 대표값 · 가는 선 = 밴드(외국계는 약세~강세 시나리오) · 주황 세로선 = 현재 코스피</span></h2>
