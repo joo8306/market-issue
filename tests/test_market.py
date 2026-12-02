@@ -417,7 +417,7 @@ class TargetsTest(unittest.TestCase):
             dara = next(r for r in p["snapshot"] if r["broker"] == "다라증권")
             self.assertEqual((dara["level"], dara["change"], dara["prev"]["level"]), (9500, "상향", 9000))
             self.assertTrue(dara["recent"])
-            nomura = next(r for r in p["snapshot"] if r["broker"] == "노무라")
+            nomura = next(r for r in p["snapshot"] if r["broker"] == "Nomura")
             self.assertEqual(nomura["level"], 7750)  # 밴드 중간값
             self.assertEqual(p["snapshot"][0]["group"], "국내")
             self.assertEqual({r["period"] for r in p["ranges"]}, {"단기", "12개월", "내년"})
@@ -469,6 +469,14 @@ class TargetsTest(unittest.TestCase):
         rows = targets.load_rows()
         self.assertTrue(all(r["기준"] for r in rows), "모든 행에 기준(무엇을 뜻하는 수치인지)이 있어야 함")
         self.assertTrue(all(r["제시일"] and (r["링크"] or r["출처"]) for r in rows))  # 링크가 없으면 출처 이름이라도
+
+
+class BrokerAliasTest(unittest.TestCase):
+    def test_korean_foreign_names_map_to_existing(self):
+        md = "외국계\n| 증권사 | 기간 | 목표·밴드 | 제시일 |\n|---|---|---|---|\n| ★모건스탠리 | 연말 | 7,000 | 11.29 |\n| 노무라 | 3개월 | 7,500~8,000 | 11.06 |"
+        rows = targets.parse_markdown(md, date(2026, 12, 2))
+        self.assertEqual([r["증권사"] for r in rows], ["Morgan Stanley", "Nomura"])
+        self.assertEqual({r["구분"] for r in rows}, {"외국계"})
 
 
 class ExtrasCacheTest(unittest.TestCase):
