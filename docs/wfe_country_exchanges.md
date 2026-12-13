@@ -5,7 +5,7 @@
 - 유로넥스트는 유로넥스트 월간 통계의 시장별 비중으로 프랑스·네덜란드·이탈리아·벨기에·포르투갈·아일랜드·노르웨이로 나눕니다 (각 나라의 '지수만' 거래소는 대표지수용).
 - 같은 회사가 여러 거래소에 상장된 경우(인도 BSE·NSE 등)의 중복은 WFE 공개 자료에 없어 빼지 못했습니다.
 - 이름이 바뀐 거래소(나미비아 2026년, 코스타리카 2025년)는 옛 이름·새 이름이 기간이 겹치지 않아 이중 계산되지 않습니다.
-- 카자흐스탄은 '큰 거래소 하나만' 원칙에 따라 시가총액이 큰 AIX만 반영합니다 (국내 상장사 수는 KASE가 더 많음).
+- 카자흐스탄은 KASE·AIX 두 거래소를 합산합니다 (시가총액은 AIX, 국내 상장사 수는 KASE가 큼).
 
 | 지역 | 국가 | 상장사 수·시총에 합산하는 거래소 | 그 외 (용도) | 메모 |
 |---|---|---|---|---|
@@ -23,7 +23,7 @@
 | APAC | 인도네시아 | Indonesia Stock Exchange | - |  |
 | APAC | 일본 | Japan Exchange Group | - |  |
 | APAC | 중국 | Shanghai Stock Exchange · Shenzhen Stock Exchange | National Equities Exchange and Quotations (제외) | 신삼판: 비상장 중소기업 장외 성격 시장 → 전부 제외 (결정 C3) |
-| APAC | 카자흐스탄 | Astana International Exchange | Kazakhstan Stock Exchange (제외) | 카자흐스탄은 시총이 큰 AIX만 사용 (결정 C5, 중복 상장 가능성) |
+| EMEA | 카자흐스탄 | Astana International Exchange · Kazakhstan Stock Exchange | - | 카자흐스탄 KASE·AIX 합산 (시총은 AIX, 국내 상장사 수는 KASE가 큼) |
 | APAC | 태국 | The Stock Exchange of Thailand | - |  |
 | APAC | 파키스탄 | Pakistan Stock Exchange | - |  |
 | APAC | 필리핀 | Philippine Stock Exchange | - |  |
