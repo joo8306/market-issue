@@ -70,8 +70,8 @@ Shenzhen Stock Exchange,중국,APAC,listing,
 Prague Stock Exchange,체코,EMEA,listing,
 Bolsa Electronica de Chile,칠레,Americas,exclude,"칠레는 큰 거래소(산티아고)만 사용 (결정 C5, 중복 상장 가능성)"
 Bolsa de Comercio de Santiago,칠레,Americas,listing,
-Astana International Exchange,카자흐스탄,APAC,listing,
-Kazakhstan Stock Exchange,카자흐스탄,APAC,exclude,"카자흐스탄은 시총이 큰 AIX만 사용 (결정 C5, 중복 상장 가능성)"
+Astana International Exchange,카자흐스탄,EMEA,listing,카자흐스탄 KASE·AIX 합산 (시총은 AIX, 국내 상장사 수는 KASE가 큼)
+Kazakhstan Stock Exchange,카자흐스탄,EMEA,listing,카자흐스탄 KASE·AIX 합산 (시총은 AIX, 국내 상장사 수는 KASE가 큼)
 Qatar Stock Exchange,카타르,EMEA,listing,
 Canadian Securities Exchange,캐나다,Americas,listing,
 TMX Group,캐나다,Americas,listing,토론토증권거래소 등
