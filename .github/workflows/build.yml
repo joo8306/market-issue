@@ -28,6 +28,8 @@ jobs:
   build:
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    outputs:
+      artifact_id: ${{ steps.upload.outputs.artifact_id }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -61,7 +63,8 @@ jobs:
           TEST_ALERT: ${{ inputs.test_alert }}
         run: python scripts/notify.py
 
-      - uses: actions/upload-pages-artifact@v3
+      - id: upload
+        uses: actions/upload-pages-artifact@v3
         with:
           path: dist
 
@@ -72,5 +75,38 @@ jobs:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
+      # actions/deploy-pages 는 배포 버전 이름으로 커밋(GITHUB_SHA)을 씀.
+      # 코드 변경 없이 같은 커밋으로 5분마다 데이터만 바꿔 배포하면 GitHub 이 '성공'으로 기록하고도
+      # 사이트를 바꾸지 않는 문제가 있어(2026-12-12부터 확인), 실행마다 다른 버전 이름으로 직접 배포한다.
       - id: deployment
+        name: Deploy to GitHub Pages (실행마다 다른 버전)
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ARTIFACT_ID: ${{ needs.build.outputs.artifact_id }}
+          REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          VERSION="${GITHUB_SHA}-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          OIDC=$(curl -sSf -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" "$ACTIONS_ID_TOKEN_REQUEST_URL" | jq -r .value)
+          RES=$(curl -sSf -X POST -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" \
+            "https://api.github.com/repos/$REPO/pages/deployments" \
+            -d "{\"artifact_id\": $ARTIFACT_ID, \"pages_build_version\": \"$VERSION\", \"oidc_token\": \"$OIDC\"}")
+          echo "$RES" | jq '{id, page_url}'
+          STATUS_URL=$(echo "$RES" | jq -r .status_url)
+          echo "page_url=$(echo "$RES" | jq -r .page_url)" >> "$GITHUB_OUTPUT"
+          for i in $(seq 1 60); do
+            ST=$(curl -sSf -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" "$STATUS_URL" | jq -r .status)
+            echo "배포 상태: $ST"
+            case "$ST" in
+              succeed) exit 0 ;;
+              deployment_failed|deployment_content_failed|deployment_cancelled|deployment_lost|deployment_perms_error) exit 1 ;;
+            esac
+            sleep 5
+          done
+          echo "배포 확인 시간 초과"; exit 1
+
+      # 위 방식이 실패하면 기존 배포 도구로 한 번 더 (사이트 배포가 완전히 멈추지 않게)
+      - name: Fallback deploy-pages
+        if: steps.deployment.outcome == 'failure'
         uses: actions/deploy-pages@v4
